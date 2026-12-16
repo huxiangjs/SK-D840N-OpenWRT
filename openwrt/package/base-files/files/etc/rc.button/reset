@@ -2,12 +2,20 @@
 
 . /lib/functions.sh
 
+# SK-D840N reset-button policy (user-directed):
+#   short press (hold < 5 s)  -> ignored, reserved for future functionality
+#   long  press (hold >= 5 s) -> factory reset (erase overlay / rootfs_data)
+# On "released", SEEN = hold duration in whole seconds, computed by
+# kmod-button-hotplug as (release_jiffies - press_jiffies)/HZ (see
+# package/kernel/button-hotplug/src/button-hotplug.c). A short press falls
+# through to the no-op below; the event still reaches this script, so future
+# short-press behaviour can be hooked in here.
+
 OVERLAY="$( grep ' /overlay ' /proc/mounts )"
 
 case "$ACTION" in
 pressed)
 	[ -z "$OVERLAY" ] && return 0
-
 	return 5
 ;;
 timeout)
@@ -15,15 +23,21 @@ timeout)
 	set_state failsafe
 ;;
 released)
-	if [ "$SEEN" -lt 1 ]
-	then
-		echo "REBOOT" > /dev/console
-		sync
-		reboot
-	elif [ "$SEEN" -ge 5 -a -n "$OVERLAY" ]
+	if [ "$SEEN" -ge 5 -a -n "$OVERLAY" ]
 	then
 		echo "FACTORY RESET" > /dev/console
+		# fstools overlay_delete() walks the overlay via glob(), and glob()
+		# wildcards do not match dot-directories: hidden dirs under the
+		# overlay upper (e.g. /root/.ssh with authorized_keys) and their
+		# whole contents SURVIVE factoryreset — board-observed 2026-12-17
+		# (fstools libfstools/overlay.c foreachdir()). Wipe the upper
+		# completely, hidden entries included, before handing over to
+		# factoryreset (which still sets the PENDING state + reboots).
+		rm -rf /overlay/upper/* /overlay/upper/.[!.]* /overlay/upper/..?* 2>/dev/null
 		factoryreset -y && reboot &
+	else
+		# short press (SEEN < 5): ignored, reserved for future functionality
+		:
 	fi
 ;;
 esac
