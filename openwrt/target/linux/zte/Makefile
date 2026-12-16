@@ -11,7 +11,7 @@ include $(TOPDIR)/rules.mk
 BOARD:=zte
 BOARDNAME:=ZTE SoCs
 SUBTARGETS:=zx279133
-FEATURES:=dt gpio ramdisk cpiogz squashfs usb nand pci pcie
+FEATURES:=dt gpio cpiogz squashfs usb nand pci pcie ubifs
 KERNEL_PATCHVER:=7.3
 
 DEVICE_TYPE:=basic
