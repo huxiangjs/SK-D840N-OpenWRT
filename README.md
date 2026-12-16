@@ -2,57 +2,45 @@
 
 English | [中文](README_zh.md)
 
-**SK-D840N OpenWRT rootfs**
+OpenWrt firmware for the Skyworth SK-D840N (ZTE ZX279133), built from source:
+vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 
-**Feature:**
+> **Status:** source-based rebuild in progress. Legacy releases (vendor kernel
+> + JFFS2 firmware) remain available but are **incompatible** with the new
+> bootloader/partition layout — see the note under Firmware.
 
-* AArch64 @ Cortex A53x2 1000MHZ
-* DDR3 512MiB
-* Nand Flash 256MBytes
+## Supported devices
 
-![PCB](images/PCB.JPG)
+| Device | SoC | Status | Product doc |
+|---|---|---|---|
+| Skyworth SK-D840N | ZX279133 | firmware build in progress | [docs/sk-d840n.md](docs/sk-d840n.md) |
+| Skyworth SK-D847N | — | planned | — |
 
-## Information
+## Repository layout
 
-### Verified hardware version
+- `openwrt/` — vendored OpenWrt source tree + the zx279133 board target
+  (provenance: [VENDORS.md](VENDORS.md))
+- `docs/` — per-product documentation (hardware, boot chain, flashing)
+- `images/` — product photos
 
-|   V2024 |  V2025  |
-| :-----: | :-----: |
-| ![VERSION_2024](images/VERSION_2024.JPG) | ![VERSION_2025](images/VERSION_2025.JPG) |
+## Related repositories
 
-### List of components
+- [ZX279133-Bootloader](https://github.com/huxiangjs/ZX279133-Bootloader) —
+  bootloader (boot0/SPL/TF-A/U-Boot), released separately
+- [ZX279133-Linux-Kernel](https://github.com/huxiangjs/ZX279133-Linux-Kernel) —
+  Linux kernel source, built together with the OpenWrt tree
 
-|         |  TYPE1  | TYPE2 |
-| :-----: | :-----: | :-----: |
-| SoC | ![SoC](images/SoC.png) |    |
-| DDR | ![DDR_TYPE1](images/DDR_TYPE1.JPG) | ![DDR_TYPE1](images/DDR_TYPE2.JPG) |
-| ETH PHY | ![PHY_2.5G](images/PHY_2.5G.JPG) |    |
-| FLASH | ![NAND_FLASH](images/NAND_FLASH.JPG) |    |
+## Firmware
 
-### Network support
+Download: [Releases](https://github.com/huxiangjs/SK-D840N-OpenWRT/releases)
 
-|          | **eth0** | **eth1** | **eth2** | **eth3** | **wan** | **lan** |
-| :------: | :------: | :------: | :------: | :------: | :-----: | :-----: |
-| **eth0** |   —      |   ❌     |    ❌    |    ❌    |   ✅    |   ❌    |
-| **eth1** |  ❌      |   —      |    ❌    |    ❌    |    ❌   |   ✅    |
-| **eth2** |  ❌      |   ❌     |    —     |    ❌    |    ❌   |   ✅    |
-| **eth3** |  ❌      |   ❌     |    ❌    |    —     |    ❌   |   ✅    |
-| **wan**  |  ✅      |   ❌     |    ❌    |    ❌    |    —    |   ❌    |
-| **lan**  |  ❌      |   ✅     |    ✅    |    ✅    |    ❌   |   —     |
-
-### USB support
-
-|       | **name** | **status** | 
-| :---: | :------: | :--------: |
-| **1** | USB 2.0  |    ✅      |
-| **2** | USB 3.0  |    ✅      |
-
-## Quick Start
-
-### Firmware download
-
-[Firmware Release](https://github.com/huxiangjs/SK-D840N-OpenWRT/releases)
-
-> **Note:** Releases up to `v0.x` are built with the **legacy** method (vendor 4.19 kernel + JFFS2 rootfs, flashed with the vendor U-Boot). They are **incompatible** with the new bootloader/partition layout and must not be mixed-flashed. A source-based rebuild (OpenWrt 25.12 + zx279133 mainline-style kernel) is in progress.
+> **Note:** Releases up to `v2.0` were built with the **legacy** method
+> (vendor 4.19 kernel + JFFS2 rootfs, flashed with the vendor U-Boot). They
+> are **incompatible** with the new bootloader/partition layout and must not
+> be mixed-flashed.
 
 Demo video (legacy firmware): [Bilibili video](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+## License
+
+GPL-2.0 — see [LICENSE](LICENSE).
