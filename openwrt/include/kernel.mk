@@ -118,7 +118,7 @@ KERNEL_MAKE_FLAGS = \
 	CONFIG_SHELL="$(BASH)" \
 	$(if $(findstring c,$(OPENWRT_VERBOSE)),V=1,V='') \
 	$(if $(PKG_BUILD_ID),LDFLAGS_MODULE=--build-id=0x$(PKG_BUILD_ID)) \
-	cmd_syscalls= \
+	$(if $(filter 7.3,$(KERNEL_PATCHVER)),,cmd_syscalls=) \
 	$(if $(__package_mk),KBUILD_EXTRA_SYMBOLS="$(wildcard $(PKG_SYMVERS_DIR)/*.symvers)")
 
 ifneq (,$(KERNEL_CC))
@@ -149,13 +149,19 @@ PKG_EXTMOD_SUBDIRS ?= .
 PKG_SYMVERS_DIR = $(KERNEL_BUILD_DIR)/symvers
 
 define collect_module_symvers
+	rm -f $(PKG_BUILD_DIR)/Module.symvers.tmp; \
 	for subdir in $(PKG_EXTMOD_SUBDIRS); do \
+		symfile=$(PKG_BUILD_DIR)/$$$$subdir/Module.symvers; \
+		[ -s "$$$$symfile" ] || continue; \
 		realdir=$$$$(readlink -f $(PKG_BUILD_DIR)); \
-		grep -F $(PKG_BUILD_DIR) $(PKG_BUILD_DIR)/$$$$subdir/Module.symvers >> $(PKG_BUILD_DIR)/Module.symvers.tmp; \
-		[ "$(PKG_BUILD_DIR)" = "$$$$realdir" ] || \
-			grep -F $$$$realdir $(PKG_BUILD_DIR)/$$$$subdir/Module.symvers >> $(PKG_BUILD_DIR)/Module.symvers.tmp; \
+		if grep -F $(PKG_BUILD_DIR) "$$$$symfile" >> $(PKG_BUILD_DIR)/Module.symvers.tmp || \
+		   { [ "$(PKG_BUILD_DIR)" != "$$$$realdir" ] && grep -F $$$$realdir "$$$$symfile" >> $(PKG_BUILD_DIR)/Module.symvers.tmp; }; then \
+			true; \
+		else \
+			grep -Ev '^[^[:blank:]]+[[:blank:]]+[^[:blank:]]+[[:blank:]]+/' "$$$$symfile" >> $(PKG_BUILD_DIR)/Module.symvers.tmp || true; \
+		fi; \
 	done; \
-	sort -u $(PKG_BUILD_DIR)/Module.symvers.tmp > $(PKG_BUILD_DIR)/Module.symvers; \
+	sort -u $(PKG_BUILD_DIR)/Module.symvers.tmp > $(PKG_BUILD_DIR)/Module.symvers 2>/dev/null || : > $(PKG_BUILD_DIR)/Module.symvers; \
 	mkdir -p $(PKG_SYMVERS_DIR); \
 	mv $(PKG_BUILD_DIR)/Module.symvers $(PKG_SYMVERS_DIR)/$(PKG_NAME).symvers
 endef
