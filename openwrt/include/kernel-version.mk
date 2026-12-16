@@ -40,6 +40,14 @@ ifdef KERNEL_TESTING_PATCHVER
 endif
 endif
 
+# Package-facing kernel version for the kernel + kmod-* packages: always the
+# plain <major>.<minor>.<patch> from the kernel details file (e.g. 7.3.8),
+# independent of whether the source is a tarball or a git tree. Route B (git
+# kernel) sets LINUX_VERSION above to a sanitized <uri>-<ref> identifier because
+# it doubles as the source-directory name (LINUX_DIR), but apk rejects that as a
+# package version (it must begin with a digit), so packaging uses this instead.
+LINUX_PKG_VERSION:=$(KERNEL_PATCHVER)$(strip $(LINUX_VERSION-$(KERNEL_PATCHVER)))
+
 split_version=$(subst ., ,$(1))
 merge_version=$(subst $(space),.,$(1))
 KERNEL_BASE=$(firstword $(subst -, ,$(LINUX_VERSION)))
