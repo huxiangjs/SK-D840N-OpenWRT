@@ -1,5 +1,7 @@
 # SK-D840N-OpenWRT
 
+English | [中文](README_zh.md)
+
 **SK-D840N OpenWRT rootfs**
 
 **Feature:**
@@ -56,6 +58,8 @@
 ### Firmware download
 
 [Firmware Release](https://github.com/huxiangjs/SK-D840N-OpenWRT/releases)
+
+> **Note:** The release archive bundles everything needed for flashing (`boot.bin`, `uImage`, `board.dtb`, `rootfs.jffs2`) together with the TFTP tool (`tftp.py`, `requirements.txt`). The Quick Start commands below assume you run them from the extracted release directory.
 
 ### Preparing the Environment
 
@@ -140,7 +144,7 @@ cd SK-D840N-OpenWRT
 ./scripts/pack_to_ramdisk.sh
 ```
 
-### Packaging ramdisk.cpio.lzma
+### Packaging rootfs.jffs2
 ```shell
 ./scripts/pack_to_jffs2.sh
 ```
