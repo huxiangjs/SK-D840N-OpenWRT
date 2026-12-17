@@ -1,0 +1,26 @@
+#!/bin/sh
+# INTERNET LED (green:net, gpio1.8): solid while the wan interface has a
+# working protocol state (DHCP lease + default route installed), dark
+# otherwise — the conventional router "internet connected" indicator.
+#
+# netifd fires hotplug events per interface state change; the useful ones
+# here are ACTION=ifup / ifdown with INTERFACE=<uci interface name>.
+# wan6 (DHCPv6 slave) is deliberately ignored: v4 wan is the conventional
+# indicator, and wan6-only (v6 internet without v4) is an edge case.
+#
+# The LED must be trigger-free for direct brightness control; green:net
+# ships unbound (no DTS default-trigger), so this is safe. If a trigger is
+# ever bound to it, brightness writes here get overridden by the trigger.
+
+[ "$INTERFACE" = "wan" ] || exit 0
+
+LED=/sys/class/leds/green:net
+
+case "$ACTION" in
+ifup)
+	echo 1 > $LED/brightness
+	;;
+ifdown)
+	echo 0 > $LED/brightness
+	;;
+esac
