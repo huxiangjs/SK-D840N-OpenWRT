@@ -46,9 +46,12 @@ define FeedSourcesAppendOPKG
 endef
 
 # 1: destination file
+# SK-D840N local change (see VENDORS.md): the unconditional target-feed line
+# ('%U/targets/%S/packages/packages.adb') is removed. This is a custom target with
+# no upstream feed, so the baked-in URL 404s and makes `apk update` warn on every
+# fresh image. The official arch feeds below are kept.
 define FeedSourcesAppendAPK
 ( \
-  echo '%U/targets/%S/packages/packages.adb'; \
   $(strip $(if $(CONFIG_PER_FEED_REPO), \
 	echo '%U/packages/%A/base/packages.adb'; \
 	$(if $(CONFIG_BUILDBOT), \
