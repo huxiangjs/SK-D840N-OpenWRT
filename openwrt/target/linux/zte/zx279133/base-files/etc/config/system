@@ -1,0 +1,47 @@
+config system
+	option hostname 'OpenWrt'
+	option timezone 'GMT0'
+	option zonename 'UTC'
+	option ttylogin '0'
+	option log_size '128'
+	option urandom_seed '0'
+
+config timeserver 'ntp'
+	option enabled '1'
+	option enable_server '0'
+	list server '0.openwrt.pool.ntp.org'
+	list server '1.openwrt.pool.ntp.org'
+	list server '2.openwrt.pool.ntp.org'
+	list server '3.openwrt.pool.ntp.org'
+
+# Port LEDs via the netdev trigger: solid on when the port has link,
+# blink on tx/rx activity (interval defaults to 50 ms).
+# lan1 = the 2.5G port (used as WAN; its LED is registered by the
+# RTL8221B PHY driver over MDIO), lan2-4 = the 1G LAN ports (br-lan).
+config led 'lan1'
+	option name 'LAN1'
+	option sysfs '14f02000.mdio:05:green:lan1'
+	option trigger 'netdev'
+	option dev 'lan1'
+	option mode 'link tx rx'
+
+config led 'lan2'
+	option name 'LAN2'
+	option sysfs 'green:lan2'
+	option trigger 'netdev'
+	option dev 'lan2'
+	option mode 'link tx rx'
+
+config led 'lan3'
+	option name 'LAN3'
+	option sysfs 'green:lan3'
+	option trigger 'netdev'
+	option dev 'lan3'
+	option mode 'link tx rx'
+
+config led 'lan4'
+	option name 'LAN4'
+	option sysfs 'green:lan4'
+	option trigger 'netdev'
+	option dev 'lan4'
+	option mode 'link tx rx'
