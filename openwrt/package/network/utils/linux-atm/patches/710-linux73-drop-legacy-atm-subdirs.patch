@@ -1,0 +1,28 @@
+linux-atm: drop legacy subdirs that need removed kernel-7.3 UAPI headers
+
+Kernel 7.3 removed the legacy ATM UAPI headers (atmsvc.h, atmarp.h,
+atmclip.h, atmlec.h, atmmpc.h, atmoam.h, atm_tcp.h, atm_eni.h, atm_he.h,
+atm_nicstar.h, atm_zatm.h) together with most of net/atm. The matching
+linux-atm userland (SVC/ILMI/LANE/MPOA/OAM daemons, switch, debug and
+test tools) can neither build nor run against such a kernel.
+
+Keep the parts that still build against the 7.3 headers: src/include
+(own headers), src/lib (libatm; uses only atm.h/atmsap.h and the
+linux/atm*.h that 7.3 still exports) and src/br2684 (br2684ctl;
+linux/atmbr2684.h and net/atm/br2684 still exist in 7.3).
+
+Why this is needed even when no ATM package is selected: package-
+metadata.pl aggregates the DEPENDS of every package sharing the ppp
+source directory into ppp's compile closure, so selecting ppp forces
+linux-atm to build (ppp-mod-pppoa DEPENDS +linux-atm). ppp itself does
+not need libatm at all - its --with-atm configure probe degrades
+gracefully (m4/ax_check_atm.m4) and the pppoatm plugin then builds from
+bundled fallback sources - but the closure entry must succeed.
+
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -1,3 +1,1 @@
+-SUBDIRS = include lib test debug qgen q2931 saal sigd maint arpd ilmid man led lane \
+-		mpoad oamd switch config extra br2684
+-
++SUBDIRS = include lib br2684

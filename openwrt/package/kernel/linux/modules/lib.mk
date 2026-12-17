@@ -11,7 +11,8 @@ define KernelPackage/lib-crc-ccitt
   SUBMENU:=$(LIB_MENU)
   TITLE:=CRC-CCITT support
   KCONFIG:=CONFIG_CRC_CCITT
-  FILES:=$(LINUX_DIR)/lib/crc-ccitt.ko
+  # kernel >= 7.3: the CRC modules moved from lib/ to lib/crc/
+  FILES:=$(if $(call kernel_patchver_ge,7.3),$(LINUX_DIR)/lib/crc/crc-ccitt.ko,$(LINUX_DIR)/lib/crc-ccitt.ko)
   AUTOLOAD:=$(call AutoProbe,crc-ccitt)
 endef
 
