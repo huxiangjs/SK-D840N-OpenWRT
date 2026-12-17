@@ -19,3 +19,17 @@ config interface 'lan'
 config interface 'wan'
 	option device 'lan1'
 	option proto 'dhcp'
+
+# Dual-stack WAN: DHCPv6 (IA_NA + prefix delegation) on the same device as
+# wan. netifd/odhcp6c install the WAN v6 default route natively (no RA
+# acceptance needed -- base-files sysctl init keeps accept_ra=0 by design).
+# lan's ip6assign 60 slices a /64 for br-lan; odhcpd then serves RA/DHCPv6
+# with a live prefix; fw4's default config already lists wan6 in the wan zone.
+# Requires an upstream that does DHCPv6-PD (bench-proven 2026-12-17: upstream
+# router delegates /62). Graceful degradation: without PD, wan6 just stays
+# down and v4 is unaffected.
+config interface 'wan6'
+	option device '@wan'
+	option proto 'dhcpv6'
+	option reqaddress 'try'
+	option reqprefix 'auto'
