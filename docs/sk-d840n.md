@@ -206,4 +206,4 @@ are kept for reference/rollback only.
 
 Demo video (legacy firmware): [Bilibili](https://www.bilibili.com/video/BV1EMbR6tEZ7)
 
-Demo video (new firmware): TODO
+Demo video (new firmware): [Bilibili](https://www.bilibili.com/video/BV1zNUvziEpZ)

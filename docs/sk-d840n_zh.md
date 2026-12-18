@@ -195,4 +195,4 @@ LAN 客户端自动获得 SLAAC + DHCPv6（上游路由器前缀委派）；
 
 演示视频（旧版固件）：[Bilibili](https://www.bilibili.com/video/BV1EMbR6tEZ7)
 
-演示视频（新版固件）：TODO
+演示视频（新版固件）：[Bilibili](https://www.bilibili.com/video/BV1zNUvziEpZ)

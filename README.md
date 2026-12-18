@@ -99,7 +99,7 @@ Download: [Releases](https://github.com/huxiangjs/SK-D840N-OpenWRT/releases)
 
 Demo video (legacy firmware): [Bilibili video](https://www.bilibili.com/video/BV1EMbR6tEZ7)
 
-Demo video (new firmware): TODO
+Demo video (new firmware): [Bilibili video](https://www.bilibili.com/video/BV1zNUvziEpZ)
 
 ## Acknowledgments
 

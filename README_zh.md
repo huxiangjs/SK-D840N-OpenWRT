@@ -92,7 +92,7 @@ zlib1g-dev file wget time zstd libelf-dev`）。
 
 演示视频（旧版固件）：[Bilibili 视频](https://www.bilibili.com/video/BV1EMbR6tEZ7)
 
-演示视频（新版固件）：TODO
+演示视频（新版固件）：[Bilibili 视频](https://www.bilibili.com/video/BV1zNUvziEpZ)
 
 ## 致谢
 
