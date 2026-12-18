@@ -1,0 +1,197 @@
+name: Build
+
+# Manual-only (workflow_dispatch): a full OpenWrt world build is a ~1-3 hour
+# job (toolchain + kernel + packages), so unlike the bootloader repo there is
+# no push-to-main trigger — add one if continuous builds are ever wanted.
+# The "Run workflow" button has a "Create release" checkbox (default on);
+# when checked, the run publishes a GitHub release:
+# sk-d840n-openwrt-<commit-hash>.zip = Image (raw arm64 kernel) +
+# sk-d840n.dtb + rootfs.ubinized (UBIFS dual-volume rootfs) + sha256sums.txt.
+# Release files are the ORIGINAL unpadded artifacts from
+# bin/targets/zte/zx279133/ (renamed per the release rule: -kernel.bin ->
+# Image, -dtb -> sk-d840n.dtb, -rootfs.ubinized stays), never the 0xFF-padded
+# FT232H files.
+#
+# Caching (three entries):
+#   - openwrt/dl/  — all downloaded sources, including the kernel git archive
+#     (route-B rawgit fallback produces dl/linux-<uri>-<ref>.tar.xz; the
+#     Download rule is a file target, so a cache hit skips the ~10-min
+#     re-clone). Key: seed hash; restore-keys fallback is safe because dl/
+#     only grows and files are content-named.
+#   - openwrt/feeds/ — feed checkouts. feeds.conf.default pins each feed to a
+#     commit (^<sha>), so the cache effectively freezes feed state after the
+#     first run for reproducibility; bump feeds.conf.default (or clear the
+#     cache) to refresh. Key: feeds.conf.default hash (static).
+#   - openwrt/staging_dir + openwrt/tmp — the build stamps live in
+#     staging_dir/*/stamp/.* (.toolchain_compile / .tools_compile_* /
+#     .package_compile / .target_compile + per-package _installed markers),
+#     so a hit skips toolchain, host-tool and package compilation entirely.
+#     Key: seed hash + version.mk hash + the openwrt/ git TREE hash (any
+#     vendored-tree change invalidates), EXACT match only — no restore-keys,
+#     so a config/build-system change always gets a fresh, consistent state.
+#     Absolute paths inside staging_dir are runner-stable on GitHub-hosted
+#     runners (/home/runner/work/<repo>/<repo>/...).
+# build_dir/ is deliberately NOT cached (multi-GB, would churn the cache
+# quota; sources re-extract from dl/ quickly).
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create a GitHub release (sk-d840n-openwrt-<commit-hash>.zip)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Free disk space
+      run: |
+        sudo rm -rf \
+          /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+          /opt/hostedtoolcache/CodeQL /usr/local/share/powershell \
+          /usr/share/swift /usr/local/.ghcup || true
+        sudo apt-get clean || true
+        df -h
+
+    - name: Install prerequisites
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          build-essential clang flex bison g++ gawk \
+          gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
+          python3-distutils python3-setuptools rsync unzip zlib1g-dev \
+          file wget time zstd libelf-dev
+
+    - name: Compute cache keys
+      id: keys
+      run: |
+        # tree hash of the vendored openwrt/ subtree: any change to it
+        # (build-system hunks, target files, ...) invalidates the state cache
+        echo "openwrt_tree=$(git rev-parse HEAD:openwrt)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache downloads (dl/)
+      uses: actions/cache@v4
+      with:
+        path: openwrt/dl
+        key: dl-${{ runner.os }}-${{ hashFiles('config/sk-d840n.config') }}
+        restore-keys: |
+          dl-${{ runner.os }}-
+
+    - name: Cache feeds
+      uses: actions/cache@v4
+      with:
+        path: openwrt/feeds
+        key: feeds-${{ runner.os }}-${{ hashFiles('openwrt/feeds.conf.default') }}
+
+    - name: Cache build state (staging_dir + tmp)
+      uses: actions/cache@v4
+      with:
+        path: |
+          openwrt/staging_dir
+          openwrt/tmp
+        key: state-${{ runner.os }}-${{ hashFiles('config/sk-d840n.config', 'openwrt/include/version.mk') }}-${{ steps.keys.outputs.openwrt_tree }}
+
+    - name: Install feeds
+      run: |
+        cd openwrt
+        missing=0
+        for f in packages luci routing telephony video; do
+          [ -d "feeds/$f" ] || missing=1
+        done
+        if [ "$missing" = 1 ]; then
+          ./scripts/feeds update -a
+        fi
+        ./scripts/feeds install -a
+
+    - name: Seed configuration
+      run: |
+        cp config/sk-d840n.config openwrt/.config
+        cd openwrt
+        make defconfig
+
+    - name: Build firmware
+      run: |
+        cd openwrt
+        make -j"$(nproc)"
+
+    - name: Sanity-check artifacts
+      run: |
+        cd openwrt/bin/targets/zte/zx279133
+        # rootfs must be a valid UBI image
+        [ "$(head -c4 openwrt-zte-zx279133-skyworth_sk_d840n-rootfs.ubinized)" = "UBI#" ] \
+          || { echo "::error::rootfs.ubinized has no UBI# magic"; exit 1; }
+        # kernel must fit the 32 MiB kernel partition
+        ksize=$(stat -c %s openwrt-zte-zx279133-skyworth_sk_d840n-kernel.bin)
+        [ "$ksize" -lt $((32*1024*1024)) ] \
+          || { echo "::error::kernel.bin ($ksize B) does not fit the 32M partition"; exit 1; }
+        ls -la
+
+    - name: Package sk-d840n-openwrt-<hash>.zip
+      run: |
+        short=$(git rev-parse --short=8 HEAD)
+        zip="sk-d840n-openwrt-${short}.zip"
+        src=openwrt/bin/targets/zte/zx279133
+        stage=$(mktemp -d)
+        cp "$src"/openwrt-zte-zx279133-skyworth_sk_d840n-kernel.bin      "$stage/Image"
+        cp "$src"/openwrt-zte-zx279133-skyworth_sk_d840n-dtb             "$stage/sk-d840n.dtb"
+        cp "$src"/openwrt-zte-zx279133-skyworth_sk_d840n-rootfs.ubinized "$stage/rootfs.ubinized"
+        (cd "$stage" && sha256sum Image sk-d840n.dtb rootfs.ubinized > sha256sums.txt)
+        zip -j "$zip" "$stage/Image" "$stage/sk-d840n.dtb" "$stage/rootfs.ubinized" "$stage/sha256sums.txt"
+        rm -rf "$stage"
+        echo "ZIP=$zip" >> "$GITHUB_ENV"
+        ls -la "$zip"
+
+    - name: Upload build artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: sk-d840n-openwrt
+        path: ${{ env.ZIP }}
+
+    - name: Create GitHub release (manual runs with the checkbox on)
+      if: github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        short=$(git rev-parse --short=8 HEAD)
+        tag="sk-d840n-openwrt-${short}"
+        pin=$(grep '^CONFIG_KERNEL_GIT_REF=' config/sk-d840n.config | cut -d'"' -f2)
+        # re-running the button on the same commit replaces the release
+        if gh release view "$tag" >/dev/null 2>&1; then
+          gh release delete "$tag" --cleanup-tag --yes
+        fi
+        notes="Automated build of main@${short}: $(git log -1 --format=%s)
+
+        - Kernel: ${pin} (ZX279133-Linux-Kernel, pinned in the seed config)
+        - Base: vendored OpenWrt 25.12.6
+
+        Contents (${ZIP}):
+        - Image — raw arm64 kernel image (kernel partition @ 0x200000)
+        - sk-d840n.dtb — device tree blob (dtb partition @ 0x2200000)
+        - rootfs.ubinized — UBIFS dual-volume rootfs (ubi partition @ 0x2300000;
+          the ubi partition MUST be fully erased before writing: stale UBI
+          image_seq counters break attach and cause a boot panic loop)
+        - sha256sums.txt
+
+        Bootloader dependency: this firmware requires ZX279133-Bootloader
+        >= dfc5ded (TF-A 99686a8: CCI-400 S2 snoop enablement). An old
+        bootloader with this kernel wedges USB enumeration (undetectable
+        from EL1) — flash both together.
+
+        Flashing guide: docs/sk-d840n.md (U-Boot web updater / TFTP)."
+        gh release create "$tag" "$ZIP" \
+          --title "SK-D840N OpenWrt ${short}" \
+          --notes "$notes"
