@@ -7,7 +7,8 @@ OpenWrt firmware product page for the Skyworth SK-D840N (10G PON ONU, repurposed
 > **Status:** the source-based OpenWrt firmware build is complete and fully
 > verified on real hardware (routing, dual-stack IPv6, USB 3.0 storage, LuCI
 > web UI, LEDs, factory reset). The first release with the new
-> bootloader/partition layout is in preparation.
+> bootloader/partition layout is available — get the latest from the
+> Releases page.
 
 ## Hardware
 
@@ -204,3 +205,5 @@ are kept for reference/rollback only.
 ## Demo
 
 Demo video (legacy firmware): [Bilibili](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+Demo video (new firmware): TODO

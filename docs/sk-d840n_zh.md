@@ -6,7 +6,7 @@ SK-D840N（10G PON ONU，本项目将其用作路由器）的 OpenWrt 固件产�
 
 > **状态**：源码化 OpenWrt 固件构建已完成，并在实机上全面验证（路由、
 > IPv6 双栈、USB 3.0 存储、LuCI 网页界面、LED、恢复出厂）。新引导/分区
-> 布局的首个 release 筹备中。
+> 布局的首个 release 已发布，请到 Releases 页取最新。
 
 ## 硬件
 
@@ -194,3 +194,5 @@ LAN 客户端自动获得 SLAAC + DHCPv6（上游路由器前缀委派）；
 ## 演示
 
 演示视频（旧版固件）：[Bilibili](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+演示视频（新版固件）：TODO

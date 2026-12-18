@@ -7,10 +7,10 @@ English | [中文](README_zh.md)
 OpenWrt firmware for the SK-D840N (ZTE ZX279133), built from source:
 vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 
-> **Status:** the first release with the new bootloader/partition layout
-> is in preparation. Legacy releases (vendor kernel + JFFS2 firmware) remain
-> available but are **incompatible** with the new layout — see the note
-> under Firmware.
+> **Status:** the first release with the new bootloader/partition layout is
+> available — get the latest from the Releases page. Legacy releases (vendor
+> kernel + JFFS2 firmware) remain available but are **incompatible** with the
+> new layout — see the note under Firmware.
 
 ## Features
 
@@ -27,7 +27,7 @@ vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 
 | Device | SoC | Status | Product doc |
 |---|---|---|---|
-| SK-D840N | ZX279133 | board-verified; first release pending | [docs/sk-d840n.md](docs/sk-d840n.md) |
+| SK-D840N | ZX279133 | board-verified | [docs/sk-d840n.md](docs/sk-d840n.md) |
 | SK-D847N | — | planned | — |
 
 ## Repository layout
@@ -37,6 +37,48 @@ vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 - `config/` — seed build configuration (kernel git pin + rootfs package set)
 - `docs/` — per-product documentation (hardware, boot chain, flashing)
 - `images/` — product photos
+
+## Building
+
+Build environment: Ubuntu 22.04 x86_64 — the same OS the CI builds on;
+reference builds used a 12-core host with 8 GB of RAM. The host only provides
+build tools: the cross toolchain (GCC 14.3.0, musl) and the 7.3.8 kernel are
+built from source by OpenWrt itself, so the host compiler version is not
+significant. A full build tree occupies roughly 11 GB (`dl/` ~0.5 GB +
+`build_dir/` ~10 GB + `staging_dir/` ~0.9 GB).
+
+Prerequisites: a 64-bit Linux host with the usual OpenWrt build packages
+(`build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext
+git libncurses5-dev libssl-dev python3-distutils python3-setuptools rsync unzip
+zlib1g-dev file wget time zstd libelf-dev`).
+
+1. Seed the configuration and install the feeds:
+
+   ```sh
+   cp config/sk-d840n.config openwrt/.config
+   cd openwrt
+   ./scripts/feeds update -a
+   ./scripts/feeds install -a
+   make defconfig
+   ```
+
+2. Build everything (toolchain + kernel + packages + images):
+
+   ```sh
+   make -j"$(nproc)"
+   ```
+
+   The kernel is fetched from the pinned commit in the seed config
+   (`CONFIG_KERNEL_GIT_REF`); the first run downloads it (~10 min). A cold
+   full build takes a few hours; incremental rebuilds are much faster.
+
+3. The three flash files land in `openwrt/bin/targets/zte/zx279133/`:
+
+   | Built file | Release name | Flash target |
+   |---|---|---|
+   | `openwrt-zte-zx279133-skyworth_sk_d840n-kernel.bin` | `Image` | kernel partition @ 0x200000 |
+   | `openwrt-zte-zx279133-skyworth_sk_d840n-dtb` | `sk-d840n.dtb` | dtb partition @ 0x2200000 |
+   | `openwrt-zte-zx279133-skyworth_sk_d840n-rootfs.ubinized` | `rootfs.ubinized` | ubi partition @ 0x2300000 (full erase first) |
 
 ## Related repositories
 
@@ -52,9 +94,12 @@ Download: [Releases](https://github.com/huxiangjs/SK-D840N-OpenWRT/releases)
 > **Note:** Releases up to `v2.0` were built with the **legacy** method
 > (vendor 4.19 kernel + JFFS2 rootfs, flashed with the vendor U-Boot). They
 > are **incompatible** with the new bootloader/partition layout and must not
-> be mixed-flashed. The first release with the new layout is in preparation.
+> be mixed-flashed. The first release with the new layout is available —
+> download the latest from the Releases page above.
 
 Demo video (legacy firmware): [Bilibili video](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+Demo video (new firmware): TODO
 
 ## Acknowledgments
 

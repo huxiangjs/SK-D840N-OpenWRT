@@ -7,8 +7,9 @@
 SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored OpenWrt 25.12
 + zx279133 Linux 内核。
 
-> **状态**：新引导/分区布局的首个 release 筹备中。旧版 release（厂商内核 +
-> JFFS2 固件）仍保留，但与新布局**不兼容**——见下方「固件」说明。
+> **状态**：新引导/分区布局的首个 release 已发布，请到 Releases 页取最新。
+> 旧版 release（厂商内核 + JFFS2 固件）仍保留，但与新布局**不兼容**——
+> 见下方「固件」说明。
 
 ## 功能特性
 
@@ -24,7 +25,7 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 
 | 设备 | SoC | 状态 | 产品文档 |
 |---|---|---|---|
-| SK-D840N | ZX279133 | 已板载验证；首发待发布 | [docs/sk-d840n_zh.md](docs/sk-d840n_zh.md) |
+| SK-D840N | ZX279133 | 已板载验证 | [docs/sk-d840n_zh.md](docs/sk-d840n_zh.md) |
 | SK-D847N | — | 规划中 | — |
 
 ## 仓库结构
@@ -34,6 +35,45 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 - `config/` — 种子构建配置（内核 git pin + rootfs 包集）
 - `docs/` — 按产品拆分的文档（硬件、引导链、刷机）
 - `images/` — 产品图片
+
+## 编译
+
+编译环境：Ubuntu 22.04 x86_64（与 CI 相同系统；参考构建为 12 核 / 8 GB
+内存主机）。主机只提供构建工具——交叉工具链（GCC 14.3.0，musl）与 7.3.8
+内核均由 OpenWrt 从源码自行构建，主机编译器版本无关紧要。全量构建树约
+占 11 GB（`dl/` ~0.5 GB + `build_dir/` ~10 GB + `staging_dir/` ~0.9 GB）。
+
+前置：64 位 Linux 主机 + OpenWrt 常规构建依赖包
+（`build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext
+git libncurses5-dev libssl-dev python3-distutils python3-setuptools rsync unzip
+zlib1g-dev file wget time zstd libelf-dev`）。
+
+1. 种子配置 + 安装 feeds：
+
+   ```sh
+   cp config/sk-d840n.config openwrt/.config
+   cd openwrt
+   ./scripts/feeds update -a
+   ./scripts/feeds install -a
+   make defconfig
+   ```
+
+2. 全量构建（工具链 + 内核 + 软件包 + 镜像）：
+
+   ```sh
+   make -j"$(nproc)"
+   ```
+
+   内核按种子配置中的 pin（`CONFIG_KERNEL_GIT_REF`）从 git 拉取，首次构建
+   下载约 10 分钟；冷启动全量构建需数小时，增量重建快得多。
+
+3. 三个烧写文件在 `openwrt/bin/targets/zte/zx279133/`：
+
+   | 构建产物 | 发布名 | 烧写位置 |
+   |---|---|---|
+   | `openwrt-zte-zx279133-skyworth_sk_d840n-kernel.bin` | `Image` | kernel 分区 @ 0x200000 |
+   | `openwrt-zte-zx279133-skyworth_sk_d840n-dtb` | `sk-d840n.dtb` | dtb 分区 @ 0x2200000 |
+   | `openwrt-zte-zx279133-skyworth_sk_d840n-rootfs.ubinized` | `rootfs.ubinized` | ubi 分区 @ 0x2300000（须先整分区擦除） |
 
 ## 相关仓库
 
@@ -48,9 +88,11 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 
 > **注意**：`v2.0` 及之前的 release 为**旧方案**产物（厂商 4.19 内核 +
 > JFFS2 根文件系统，用厂商 U-Boot 烧写），与新引导/分区布局**不兼容**，
-> 严禁混刷。新布局的首个 release 筹备中。
+> 严禁混刷。新布局的首个 release 已发布，请到 Releases 页取最新。
 
 演示视频（旧版固件）：[Bilibili 视频](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+演示视频（新版固件）：TODO
 
 ## 致谢
 
