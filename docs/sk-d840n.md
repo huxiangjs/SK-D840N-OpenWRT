@@ -2,7 +2,7 @@
 
 English | [中文](sk-d840n_zh.md)
 
-OpenWrt firmware product page for the Skyworth SK-D840N (China Mobile 10G PON ONU, repurposed as a router).
+OpenWrt firmware product page for the Skyworth SK-D840N (10G PON ONU, repurposed as a router).
 
 > **Status:** the source-based OpenWrt firmware build is complete and fully
 > verified on real hardware (routing, dual-stack IPv6, USB 3.0 storage, LuCI
