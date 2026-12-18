@@ -2,15 +2,13 @@
 
 English | [中文](README_zh.md)
 
-OpenWrt firmware for the Skyworth SK-D840N (ZTE ZX279133), built from source:
+OpenWrt firmware for the SK-D840N (ZTE ZX279133), built from source:
 vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 
-> **Status:** the source-based rebuild is complete and fully verified on real
-> hardware — routing/NAT, dual-stack IPv6, PPPoE, USB 3.0 storage, LuCI web
-> UI, LEDs, factory reset. The first release with the new
-> bootloader/partition layout is in preparation. Legacy releases (vendor
-> kernel + JFFS2 firmware) remain available but are **incompatible** with the
-> new layout — see the note under Firmware.
+> **Status:** the first release with the new bootloader/partition layout
+> is in preparation. Legacy releases (vendor kernel + JFFS2 firmware) remain
+> available but are **incompatible** with the new layout — see the note
+> under Firmware.
 
 ## Features
 
@@ -27,8 +25,8 @@ vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 
 | Device | SoC | Status | Product doc |
 |---|---|---|---|
-| Skyworth SK-D840N | ZX279133 | board-verified; first release pending | [docs/sk-d840n.md](docs/sk-d840n.md) |
-| Skyworth SK-D847N | — | planned | — |
+| SK-D840N | ZX279133 | board-verified; first release pending | [docs/sk-d840n.md](docs/sk-d840n.md) |
+| SK-D847N | — | planned | — |
 
 ## Repository layout
 
@@ -55,6 +53,28 @@ Download: [Releases](https://github.com/huxiangjs/SK-D840N-OpenWRT/releases)
 > be mixed-flashed. The first release with the new layout is in preparation.
 
 Demo video (legacy firmware): [Bilibili video](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+## Acknowledgments
+
+This project builds upon the following community work:
+
+- [OpenWrt](https://openwrt.org/) — upstream build system and packages
+  (v25.12.6, vendored in `openwrt/`)
+- [fxfall/ZWRT](https://github.com/fxfall/ZWRT) — unified ImmortalWrt for
+  ZX279133/ZX279132 routers and 10G PON ONUs; source of the kernel config
+  fragments, build-system fixes, board DTS reference, and the xHCI
+  controller hooks
+- [cnjn/ImmortalWrt](https://github.com/cnjn/ImmortalWrt) — ImmortalWrt for
+  ZTE SR1010; shares the `target/linux/zte` lineage
+- [cnjn/linux-mainline-zte-zxslc-sr1010](https://github.com/cnjn/linux-mainline-zte-zxslc-sr1010) —
+  mainline kernel effort for this SoC family; the origin of the kernel
+  repository this project builds from
+- [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) —
+  ImmortalWrt firmware and reverse-engineering documentation for the same
+  hardware
+- [pbs05/ponwrt](https://github.com/pbs05/ponwrt) — PON build-mode and
+  userspace reference
+- the [Linux kernel](https://www.kernel.org/) (vanilla 7.3.8 base)
 
 ## License
 

@@ -5,10 +5,8 @@
 SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored OpenWrt 25.12
 + zx279133 Linux 内核。
 
-> **状态**：源码化重构已完成，并在实机上全面验证——路由/NAT、IPv6 双栈、
-> PPPoE、USB 3.0 存储、LuCI 网页界面、LED、恢复出厂。新引导/分区布局的
-> 首个 release 筹备中。旧版 release（厂商内核 + JFFS2 固件）仍保留，但与
-> 新布局**不兼容**——见下方「固件」说明。
+> **状态**：新引导/分区布局的首个 release 筹备中。旧版 release（厂商内核 +
+> JFFS2 固件）仍保留，但与新布局**不兼容**——见下方「固件」说明。
 
 ## 功能特性
 
@@ -24,8 +22,8 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 
 | 设备 | SoC | 状态 | 产品文档 |
 |---|---|---|---|
-| SK-D840N（创维） | ZX279133 | 已板载验证；首发待发布 | [docs/sk-d840n_zh.md](docs/sk-d840n_zh.md) |
-| SK-D847N（创维） | — | 规划中 | — |
+| SK-D840N | ZX279133 | 已板载验证；首发待发布 | [docs/sk-d840n_zh.md](docs/sk-d840n_zh.md) |
+| SK-D847N | — | 规划中 | — |
 
 ## 仓库结构
 
@@ -51,6 +49,24 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 > 严禁混刷。新布局的首个 release 筹备中。
 
 演示视频（旧版固件）：[Bilibili 视频](https://www.bilibili.com/video/BV1EMbR6tEZ7)
+
+## 致谢
+
+本工程建立在以下社区工作之上：
+
+- [OpenWrt](https://openwrt.org/) —— 上游构建树与软件包
+  （v25.12.6，vendored 于 `openwrt/`）
+- [fxfall/ZWRT](https://github.com/fxfall/ZWRT) —— 面向 ZX279133/ZX279132
+  路由器与 10G PON ONU 的统一 ImmortalWrt；内核 config 分片、构建系统修复、
+  板级 DTS 参考与 xHCI 控制器 hook 的来源
+- [cnjn/ImmortalWrt](https://github.com/cnjn/ImmortalWrt) —— ZTE SR1010 的
+  ImmortalWrt；共享 `target/linux/zte` 血缘
+- [cnjn/linux-mainline-zte-zxslc-sr1010](https://github.com/cnjn/linux-mainline-zte-zxslc-sr1010) ——
+  该 SoC 系列的主线化内核工作；本工程所构建内核仓库的来源
+- [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) ——
+  同款硬件的 ImmortalWrt 固件与逆向文档
+- [pbs05/ponwrt](https://github.com/pbs05/ponwrt) —— PON 构建模式与用户态参考
+- [Linux 内核](https://www.kernel.org/)（vanilla 7.3.8 基底）
 
 ## 许可证
 
