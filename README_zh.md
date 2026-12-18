@@ -65,6 +65,9 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
   ImmortalWrt；共享 `target/linux/zte` 血缘
 - [cnjn/linux-mainline-zte-zxslc-sr1010](https://github.com/cnjn/linux-mainline-zte-zxslc-sr1010) ——
   该 SoC 系列的主线化内核工作；U-Boot 开发工作中驱动参考了其源码
+- [cnjn/zx279133_npu](https://github.com/cnjn/zx279133_npu) ——
+  该平台的逆向工程工具与文档：NAND flash 分区、NPU（网络处理器）
+  微码与寄存器参考
 - [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) ——
   同款硬件的 ImmortalWrt 固件与逆向文档
 - [pbs05/ponwrt](https://github.com/pbs05/ponwrt) —— PON 构建模式与用户态参考

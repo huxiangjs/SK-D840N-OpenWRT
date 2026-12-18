@@ -72,6 +72,9 @@ This project builds upon the following community work:
 - [cnjn/linux-mainline-zte-zxslc-sr1010](https://github.com/cnjn/linux-mainline-zte-zxslc-sr1010) —
   mainline kernel effort for this SoC family; the U-Boot development work
   referenced its driver source code
+- [cnjn/zx279133_npu](https://github.com/cnjn/zx279133_npu) —
+  reverse-engineering toolkit and documentation for this platform: NAND
+  flash layout, NPU (network processor) microcode, and register references
 - [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) —
   ImmortalWrt firmware and reverse-engineering documentation for the same
   hardware
