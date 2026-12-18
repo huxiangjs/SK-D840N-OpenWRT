@@ -57,12 +57,12 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 - [OpenWrt](https://openwrt.org/) —— 上游构建树与软件包
   （v25.12.6，vendored 于 `openwrt/`）
 - [fxfall/ZWRT](https://github.com/fxfall/ZWRT) —— 面向 ZX279133/ZX279132
-  路由器与 10G PON ONU 的统一 ImmortalWrt；内核 config 分片、构建系统修复、
-  板级 DTS 参考与 xHCI 控制器 hook 的来源
+  路由器与 10G PON ONU 的统一 ImmortalWrt；本工程内核由其 patch 系列构建，
+  另为内核 config 分片、构建系统修复、板级 DTS 参考与 xHCI 控制器 hook 的来源
 - [cnjn/ImmortalWrt](https://github.com/cnjn/ImmortalWrt) —— ZTE SR1010 的
   ImmortalWrt；共享 `target/linux/zte` 血缘
 - [cnjn/linux-mainline-zte-zxslc-sr1010](https://github.com/cnjn/linux-mainline-zte-zxslc-sr1010) ——
-  该 SoC 系列的主线化内核工作；本工程所构建内核仓库的来源
+  该 SoC 系列的主线化内核工作；U-Boot 开发工作中驱动参考了其源码
 - [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) ——
   同款硬件的 ImmortalWrt 固件与逆向文档
 - [pbs05/ponwrt](https://github.com/pbs05/ponwrt) —— PON 构建模式与用户态参考

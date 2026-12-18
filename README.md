@@ -61,14 +61,15 @@ This project builds upon the following community work:
 - [OpenWrt](https://openwrt.org/) — upstream build system and packages
   (v25.12.6, vendored in `openwrt/`)
 - [fxfall/ZWRT](https://github.com/fxfall/ZWRT) — unified ImmortalWrt for
-  ZX279133/ZX279132 routers and 10G PON ONUs; source of the kernel config
-  fragments, build-system fixes, board DTS reference, and the xHCI
-  controller hooks
+  ZX279133/ZX279132 routers and 10G PON ONUs; its patch series is what
+  this project's kernel is built from, and it is also the source of the
+  kernel config fragments, build-system fixes, board DTS reference, and
+  the xHCI controller hooks
 - [cnjn/ImmortalWrt](https://github.com/cnjn/ImmortalWrt) — ImmortalWrt for
   ZTE SR1010; shares the `target/linux/zte` lineage
 - [cnjn/linux-mainline-zte-zxslc-sr1010](https://github.com/cnjn/linux-mainline-zte-zxslc-sr1010) —
-  mainline kernel effort for this SoC family; the origin of the kernel
-  repository this project builds from
+  mainline kernel effort for this SoC family; the U-Boot development work
+  referenced its driver source code
 - [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) —
   ImmortalWrt firmware and reverse-engineering documentation for the same
   hardware
