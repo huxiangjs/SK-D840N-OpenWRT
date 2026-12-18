@@ -1,16 +1,18 @@
 name: Build
 
-# Manual-only (workflow_dispatch): a full OpenWrt world build is a ~1-3 hour
-# job (toolchain + kernel + packages), so unlike the bootloader repo there is
-# no push-to-main trigger — add one if continuous builds are ever wanted.
-# The "Run workflow" button has a "Create release" checkbox (default on);
-# when checked, the run publishes a GitHub release:
-# sk-d840n-openwrt-<commit-hash>.zip = Image (raw arm64 kernel) +
-# sk-d840n.dtb + rootfs.ubinized (UBIFS dual-volume rootfs) + sha256sums.txt.
-# Release files are the ORIGINAL unpadded artifacts from
-# bin/targets/zte/zx279133/ (renamed per the release rule: -kernel.bin ->
-# Image, -dtb -> sk-d840n.dtb, -rootfs.ubinized stays), never the 0xFF-padded
-# FT232H files.
+# Triggers:
+#   - push to main  → automatic build (compile verification + cache warming
+#     only; no artifact/release upload — a full world build is a ~1-3 h job,
+#     so files are packaged/published on demand instead).
+#   - workflow_dispatch ("Run workflow" button) → same build, PLUS artifact
+#     packaging; with the "Create release" checkbox (default on) it also
+#     publishes a GitHub release:
+#     sk-d840n-openwrt-<commit-hash>.zip = Image (raw arm64 kernel) +
+#     sk-d840n.dtb + rootfs.ubinized (UBIFS dual-volume rootfs) + sha256sums.txt.
+#     Release files are the ORIGINAL unpadded artifacts from
+#     bin/targets/zte/zx279133/ (renamed per the release rule: -kernel.bin ->
+#     Image, -dtb -> sk-d840n.dtb, -rootfs.ubinized stays), never the 0xFF-padded
+#     FT232H files.
 #
 # Caching (three entries):
 #   - openwrt/dl/  — all downloaded sources, including the kernel git archive
@@ -35,6 +37,8 @@ name: Build
 # quota; sources re-extract from dl/ quickly).
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       create_release:
@@ -46,7 +50,10 @@ permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # event-scoped groups: a push build never queues behind (or gets queued by)
+  # a manual run; pushes to the same branch queue among themselves. Nothing
+  # is cancelled — a release build in progress must survive a follow-up push.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -141,6 +148,7 @@ jobs:
         ls -la
 
     - name: Package sk-d840n-openwrt-<hash>.zip
+      if: github.event_name == 'workflow_dispatch'
       run: |
         short=$(git rev-parse --short=8 HEAD)
         zip="sk-d840n-openwrt-${short}.zip"
@@ -156,6 +164,7 @@ jobs:
         ls -la "$zip"
 
     - name: Upload build artifact
+      if: github.event_name == 'workflow_dispatch'
       uses: actions/upload-artifact@v4
       with:
         name: sk-d840n-openwrt
