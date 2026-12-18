@@ -2,6 +2,8 @@
 
 English | [中文](README_zh.md)
 
+[![Build](https://github.com/huxiangjs/SK-D840N-OpenWRT/actions/workflows/build.yml/badge.svg)](https://github.com/huxiangjs/SK-D840N-OpenWRT/actions/workflows/build.yml)
+
 OpenWrt firmware for the SK-D840N (ZTE ZX279133), built from source:
 vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 

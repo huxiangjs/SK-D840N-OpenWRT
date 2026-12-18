@@ -2,6 +2,8 @@
 
 [English](README.md) | 中文
 
+[![Build](https://github.com/huxiangjs/SK-D840N-OpenWRT/actions/workflows/build.yml/badge.svg)](https://github.com/huxiangjs/SK-D840N-OpenWRT/actions/workflows/build.yml)
+
 SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored OpenWrt 25.12
 + zx279133 Linux 内核。
 
