@@ -158,6 +158,42 @@ for the exact procedure. After that, Methods A/B above apply.
   login; SSH: `ssh root@192.168.1.1` afterwards.
 - WAN port (1, 2.5G): DHCP client by default.
 
+## Performance
+
+Bench-measured with the stock firmware (CPU at 1 GHz, MTU 1500, iperf3).
+Topology: WAN (port 1, 2.5G) to an upstream dual-stack router; LAN (port 2,
+1G) to a test host; USB storage via external SSDs.
+
+### Routing throughput
+
+| Scenario | Throughput |
+|---|---|
+| Bridged LAN (ports 2–4, 1G) | 936 / 934 Mbps (TX / RX) — 1G line rate |
+| WAN 2.5G direct (no NAT) | ~1.16 Gbps TX / ~2.1 Gbps RX |
+| NAT, single flow (1G LAN → 2.5G WAN) | ~540 Mbps |
+| NAT, multi-flow | ~940 Mbps — 1G LAN line rate |
+
+Routing throughput is bounded by packet processing on the two Cortex-A53
+cores: single-flow NAT is single-core bound, and the 2.5G port itself
+negotiates 2500 Mbps full duplex. Hardware flow offload is a planned
+improvement.
+
+### USB storage
+
+| Interface | Sequential write | Sequential read |
+|---|---|---|
+| USB 3.0 (SuperSpeed, SSD, ext4) | ~245 MB/s | ~335 MB/s |
+| USB 2.0 (High-Speed, SSD, ext4) | ~40 MB/s | ~40 MB/s |
+
+The USB 3.0 path runs Bulk-Only Transport (the controller does not expose
+UAS streams); the USB 2.0 path negotiates UAS (~67% of the 480 Mbps
+theoretical). Sustained writes show no cache cliff (8 GB test).
+
+### IPv6
+
+LAN clients get SLAAC + DHCPv6 (prefix delegation from the upstream
+router); Internet `ping6` ~13 ms.
+
 ## Legacy releases (incompatible)
 
 Releases before the source-based rebuild used the **vendor 4.19 kernel +

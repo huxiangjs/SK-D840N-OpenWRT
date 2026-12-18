@@ -152,6 +152,39 @@ RFC 7440；引导仓库自带 `tools/tftp_server_rfc7440.py`）。
   之后可 `ssh root@192.168.1.1`。
 - WAN 口（1，2.5G）：默认 DHCP 客户端。
 
+## 性能数据
+
+bench 实测（固件默认状态：CPU 1 GHz、MTU 1500、iperf3）。拓扑：WAN（口 1，
+2.5G）接上游双栈路由器；LAN（口 2，1G）接测试主机；USB 存储接外置 SSD。
+
+### 路由吞吐
+
+| 场景 | 实测 |
+|---|---|
+| 桥接 LAN（口 2–4，1G） | 936 / 934 Mbps（发 / 收）≈ 1G 线速 |
+| WAN 2.5G 直连（非 NAT） | 发 ~1.16 Gbps / 收 ~2.1 Gbps |
+| NAT 单流（1G LAN → 2.5G WAN） | ~540 Mbps |
+| NAT 多流 | ~940 Mbps（1G LAN 口线速） |
+
+路由吞吐受双核 Cortex-A53 的包处理能力限制：单流 NAT 为单核绑定；
+2.5G 链路本身协商 2500 Mbps 全双工。硬件流卸载为规划中改进。
+
+### USB 存储
+
+| 接口 | 顺序写 | 顺序读 |
+|---|---|---|
+| USB 3.0（SuperSpeed，SSD，ext4） | ~245 MB/s | ~335 MB/s |
+| USB 2.0（High-Speed，SSD，ext4） | ~40 MB/s | ~40 MB/s |
+
+USB 3.0 路径走 Bulk-Only Transport（该控制器不支持 UAS streams）；
+USB 2.0 路径协商到 UAS（约为 480 Mbps 理论带宽的 67%）。持续写无
+缓外掉速（8 GB 测试）。
+
+### IPv6
+
+LAN 客户端自动获得 SLAAC + DHCPv6（上游路由器前缀委派）；
+互联网 `ping6` ~13 ms。
+
 ## 旧版 release（不兼容）
 
 源码化重构之前的 release 使用**厂商 4.19 内核 + JFFS2 根文件系统**，
