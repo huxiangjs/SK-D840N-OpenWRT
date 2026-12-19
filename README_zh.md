@@ -18,6 +18,7 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 - IPv4 + IPv6 双栈开箱即用（上游路由器 DHCPv6-PD）
 - PPPoE 拨号，LuCI 中可选
 - USB 3.0 存储（双 xHCI；SuperSpeed 与 Hi-Speed 路径均已验证）
+- USB WiFi 6（AIC8800D80 USB dongle；驱动与固件已内置镜像）
 - UBIFS 双卷 overlay：配置持久化 + 干净的恢复出厂
 - 通过配套引导烧写（U-Boot web updater / TFTP）
 
@@ -113,6 +114,10 @@ zlib1g-dev file wget time zstd libelf-dev`）。
 - [woodnaonly/zx279133-ponwrt-build](https://github.com/woodnaonly/zx279133-ponwrt-build) ——
   同款硬件的 ImmortalWrt 固件与逆向文档
 - [pbs05/ponwrt](https://github.com/pbs05/ponwrt) —— PON 构建模式与用户态参考
+- [ronnyf/AIC8800-Linux-Driver](https://github.com/ronnyf/AIC8800-Linux-Driver) ——
+  AIC8800D80 USB WiFi 6 Linux 驱动与固件，用于可选的 USB WiFi dongle
+  （out-of-tree 厂商驱动，固定 commit；`aic8800-firmware` 的固件 blob
+  逐字节复制自同一来源）
 - [Linux 内核](https://www.kernel.org/)（vanilla 7.3.8 基底）
 
 ## 许可证

@@ -20,6 +20,7 @@ vendored OpenWrt 25.12 + the zx279133 Linux kernel.
 - IPv4 + IPv6 dual-stack out of the box (DHCPv6-PD from the upstream router)
 - PPPoE dialing, selectable in LuCI
 - USB 3.0 mass storage (dual xHCI; SuperSpeed and Hi-Speed paths verified)
+- USB WiFi 6 (AIC8800D80 dongle; driver + firmware bundled in the image)
 - UBIFS dual-volume overlay: persistent settings + clean factory reset
 - Flashed through the companion bootloader (U-Boot web updater / TFTP)
 
@@ -125,6 +126,10 @@ This project builds upon the following community work:
   hardware
 - [pbs05/ponwrt](https://github.com/pbs05/ponwrt) — PON build-mode and
   userspace reference
+- [ronnyf/AIC8800-Linux-Driver](https://github.com/ronnyf/AIC8800-Linux-Driver) —
+  AIC8800D80 USB WiFi 6 Linux driver and firmware for the optional USB WiFi
+  dongle (out-of-tree vendor driver at a pinned commit; the `aic8800-firmware`
+  blobs are copied byte-identical from the same source)
 - the [Linux kernel](https://www.kernel.org/) (vanilla 7.3.8 base)
 
 ## License
