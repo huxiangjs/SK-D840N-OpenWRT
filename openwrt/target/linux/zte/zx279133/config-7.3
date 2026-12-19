@@ -1544,7 +1544,18 @@ CONFIG_STREAM_PARSER=y
 # CONFIG_MCTP is not set
 CONFIG_FIB_RULES=y
 CONFIG_WIRELESS=y
-# CONFIG_CFG80211 is not set
+# AIC8800D80 USB WiFi 6 (kmod-aic8800, 2026-12-19): cfg80211 BUILT-IN (=y,
+# not =m). The AIC driver is a fullmac driver written against the upstream
+# cfg80211 API; =y avoids any module-load-order dependency for the wireless
+# core (same philosophy as the built-in ZTE net drivers, Phase-3) and keeps
+# the OpenWrt kmod-cfg80211 package (backports-6.18-based in 25.12) out of
+# the picture entirely. Cost: ~600 KiB kernel image (18.7/32 MiB partition).
+# Enabling this auto-pulls the regdb-signing chain via syncconfig:
+# CFG80211_REQUIRE_SIGNED_REGDB (invisible, default y) -> select
+# SYSTEM_DATA_VERIFICATION -> select X509_CERTIFICATE_PARSER +
+# PKCS7_MESSAGE_PARSER + ASN1 + OID_REGISTRY (all forced =y). MAC80211 stays
+# off: fullmac drivers do not use it. Board-verified 2026-12-19.
+CONFIG_CFG80211=y
 
 #
 # CFG80211 needs to be enabled for MAC80211

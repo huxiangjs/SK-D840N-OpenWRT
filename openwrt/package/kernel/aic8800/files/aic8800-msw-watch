@@ -1,0 +1,207 @@
+#!/bin/sh
+# aic8800-msw-watch - AIC8800D80 bring-up daemon.
+#
+# The dongle boots as a USB MSC CD-ROM (1111:1111). This daemon:
+#   1. switches it to WiFi mode with a SCSI vendor CDB (aic8800-msw),
+#   2. loads the driver modules FROM USER SPACE.
+#
+# Why the modules are loaded here, from user space (and why the package ships
+# NO modules.d autoload entry): the kernel runs USB probe in kworker threads
+# whose fs root is the empty initial rootfs, so a probe triggered by boot-time
+# autoload cannot see /lib/firmware on the real (overlayfs) rootfs and the
+# vendor loader's filp_open() of the firmware blobs fails (device stuck at
+# a69c:8d80, "firmware file failed to open"). A probe triggered by `insmod`
+# from this daemon runs synchronously in this user-space process context, sees
+# the real rootfs, and succeeds. fdrv loads its userconfig/calib blobs the same
+# way, so it must be probed from user space too. This daemon is therefore the
+# sole loader.
+#
+# The daemon polls sysfs and reacts to the ACTUAL device state -- no fixed
+# sleeps -- because the 8d80 -> 8d83 firmware-load re-enumeration is async:
+#   1111:1111 (MSC)    -> send mode-switch CDB to the /dev/sdX block node
+#   a69c:8d80 (loader) -> ensure aic_load_fw is loaded (user space)
+#   a69c:8d83 (wifi)   -> ensure aic8800_fdrv is loaded and the wiphy present
+#                        (reload fdrv if the wiphy is missing -- see below)
+# Re-plug safe: the dongle returns to MSC on power cycle and the cycle redone.
+
+LOGGER="logger -t aic8800-msw"
+
+VENDOR_MSC=1111
+PRODUCT_MSC=1111
+VENDOR_AIC=a69c
+PRODUCT_LOADER=8d80
+PRODUCT_WIFI=8d83
+
+KVER=$(uname -r)
+LOADER_KO=/lib/modules/$KVER/aic_load_fw.ko
+FDRV_KO=/lib/modules/$KVER/aic8800_fdrv.ko
+MSW=/usr/sbin/aic8800-msw
+
+mod_loaded() {
+	lsmod | grep -q "^$1 "
+}
+
+# Find the /dev/sdX block node of the dongle while it is still in MSC mode.
+# Walks up from each /sys/block/sdX to its USB device node and matches the
+# vendor/product id, so an unrelated USB disk is never mode-switched. Returns
+# the block node (the msw tool does SG_IO on it), NOT the sysfs path.
+find_msc() {
+	local b d name
+	for b in /sys/block/sd*; do
+		[ -e "$b" ] || continue
+		name=${b#/sys/block/}
+		d=$(readlink -f "$b/device" 2>/dev/null) || continue
+		while [ "$d" != "/" ] && [ ! -e "$d/idVendor" ]; do
+			d=$(dirname "$d")
+		done
+		if [ "$(cat "$d/idVendor" 2>/dev/null)" = "$VENDOR_MSC" ] &&
+		   [ "$(cat "$d/idProduct" 2>/dev/null)" = "$PRODUCT_MSC" ]; then
+			echo "/dev/$name"
+			return 0
+		fi
+	done
+	return 1
+}
+
+# Find a sysfs USB device node by vendor id.
+find_usb_by_vendor() {
+	local u
+	for u in /sys/bus/usb/devices/*; do
+		[ "$(cat "$u/idVendor" 2>/dev/null)" = "$1" ] || continue
+		echo "$u"
+		return 0
+	done
+	return 1
+}
+
+$LOGGER "watcher started (kernel $KVER)"
+loader_stuck=0
+SETTLE_GRACE=60
+SETTLE_DEADLINE=300
+
+# Boot race (issue B): netifd processes the radio config ~17 s after boot while
+# the dongle chain (MSC -> mode-switch -> firmware load, up to ~30 s on a cold
+# boot) is still finishing. When the wiphy registers late, netifd's setup of the
+# enabled radio fails ("Bug: PHY is undefined for device"), burns its built-in
+# retry counter (3 attempts, all within a few seconds -- far too fast to bridge
+# the chain) and gives up, marking the device retry_setup_failed. The ieee80211
+# hotplug `retry` call cannot recover this: netifd's retry_setup() is gated on
+# that same retry_setup_failed flag (bench-proven 2026-12-20 -- neither `retry`
+# nor `reconf` clears it). Only a full `network reload`, which `wifi up` does,
+# re-creates the device object and clears the flag.
+#
+# So: after the settle grace, if netifd reports retry_setup_failed on any
+# wireless device AND a wiphy is present (the failure was a timing issue, not a
+# missing radio), run `wifi up` once to recover. retry_setup_failed is netifd's
+# authoritative failure signal -- it is set only when a setup actually exhausted
+# its retries and is never set in healthy states (up or clean down), so this
+# never fights an intentional `wifi down`. The deadline bounds the wait for a
+# very slow dongle; the one-shot flag prevents a recovery loop if the failure is
+# persistent (e.g. a bad config) rather than a boot race.
+wifi_settle_check() {
+	local now phy
+
+	# Elapsed time MUST be monotonic. This board has no RTC, so the wall
+	# clock is wrong at boot and ntpd corrects it with a large forward jump
+	# seconds later; a `date +%s` elapsed calculation reads that jump as
+	# "deadline reached" and skips the recovery entirely (bench-proven
+	# 2026-12-20: a ~10 min NTP jump made now-settle_start blow past the
+	# deadline before the first check ever ran). /proc/uptime is immune.
+	now=$(cut -d. -f1 /proc/uptime)
+
+	if [ $((now - settle_start)) -ge "$SETTLE_DEADLINE" ]; then
+		settle_done=1
+		return 0
+	fi
+	[ $((now - settle_start)) -ge "$SETTLE_GRACE" ] || return 0
+
+	ubus call network.wireless status 2>/dev/null |
+		grep -q '"retry_setup_failed": *true' || return 0
+
+	# Recover only once the radio hardware is actually present: if the wiphy
+	# has not shown up yet (very slow dongle) keep waiting instead of burning
+	# the one-shot recovery on a setup that would just fail again.
+	phy=$(ls -d /sys/class/ieee80211/phy* 2>/dev/null | head -1)
+	[ -n "$phy" ] || return 0
+
+	$LOGGER "netifd gave up on wireless setup after boot, recovering with wifi up"
+	wifi up >/dev/null 2>&1
+	settle_done=1
+}
+
+settle_start=$(cut -d. -f1 /proc/uptime)
+settle_done=0
+
+while true; do
+	if msc=$(find_msc); then
+		$LOGGER "MSC mode ($msc), sending mode-switch CDB"
+		"$MSW" "$msc"
+		sleep 3
+		loader_stuck=0
+		continue
+	fi
+
+	if usb=$(find_usb_by_vendor "$VENDOR_AIC"); then
+		pid=$(cat "$usb/idProduct" 2>/dev/null)
+		case "$pid" in
+		$PRODUCT_LOADER)
+			# Firmware-load mode. Load the loader from user space so its
+			# probe (and the firmware filp_open) sees the real rootfs.
+			if ! mod_loaded aic_load_fw; then
+				loader_stuck=0
+				$LOGGER "loader mode, insmod aic_load_fw"
+				insmod "$LOADER_KO" || $LOGGER "insmod aic_load_fw failed"
+			else
+				# Already loaded but the device is still 8d80: a probe must
+				# have run in kworker context and failed. Reload after two
+				# consecutive hits so a legitimately slow probe is never
+				# interrupted.
+				loader_stuck=$((loader_stuck + 1))
+				if [ "$loader_stuck" -ge 2 ]; then
+					loader_stuck=0
+					$LOGGER "loader stuck at 8d80, reloading aic_load_fw"
+					rmmod aic_load_fw
+					sleep 2
+					insmod "$LOADER_KO" || $LOGGER "insmod aic_load_fw failed"
+				fi
+			fi
+			;;
+		$PRODUCT_WIFI)
+			loader_stuck=0
+			# WiFi mode: make sure fdrv is loaded and probed successfully.
+			# The right invariant is the WIPHY, not wlan0: netifd's hostap
+			# handler deletes and recreates the vif netdev on every first
+			# enable and every config change (iface_start in
+			# /usr/share/hostap/wdev.uc unconditionally removes an existing
+			# netdev before wdev_add), so a missing wlan0 with a present
+			# wiphy is normal netifd churn -- reloading fdrv there destroys
+			# the wiphy mid-hostapd-startup (bench-proven 2026-12-20:
+			# enable failures, phy-index drift, stale-ifindex SET_BEACON
+			# ENODEV loop). wiphy-present <=> fdrv probe completed (the
+			# driver unregisters the wiphy when its initial vif creation
+			# fails), and this watcher is the only loader (no modules.d
+			# autoload), so a missing wiphy always means fdrv is absent or
+			# its probe failed -> reload is correct.
+			if ! ls -d /sys/class/ieee80211/phy* >/dev/null 2>&1; then
+				# Warm reboot: the dongle keeps its 8d83 state and skips
+				# the 8d80 stage, so aic_load_fw (fdrv's symbol provider)
+				# was never loaded -- fdrv would fail with unresolved
+				# symbols. Ensure the loader is present first.
+				if ! mod_loaded aic_load_fw; then
+					$LOGGER "wifi mode, insmod aic_load_fw first"
+					insmod "$LOADER_KO" || $LOGGER "insmod aic_load_fw failed"
+				fi
+				$LOGGER "wifi mode, insmod aic8800_fdrv"
+				mod_loaded aic8800_fdrv && rmmod aic8800_fdrv
+				insmod "$FDRV_KO" || $LOGGER "insmod aic8800_fdrv failed"
+			fi
+			;;
+		esac
+	fi
+
+	if [ "$settle_done" != 1 ]; then
+		wifi_settle_check
+	fi
+
+	sleep 3
+done

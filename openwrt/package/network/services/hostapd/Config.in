@@ -33,11 +33,15 @@ config WPA_WOLFSSL
 
 config DRIVER_11AC_SUPPORT
 	bool
-	default n
+	# SK-D840N: the AIC8800D80 fullmac driver is out-of-tree (no kmod-mac80211
+	# to select these), but netifd's mac80211.sh generates VHT/HE hostapd
+	# options from the device capabilities — without these the wpad binary
+	# rejects them ("unknown configuration item") and AP setup fails.
+	default y if PACKAGE_hostapd-common
 
 config DRIVER_11AX_SUPPORT
 	bool
-	default n
+	default y if PACKAGE_hostapd-common
 	select WPA_MBO_SUPPORT
 
 config DRIVER_11BE_SUPPORT

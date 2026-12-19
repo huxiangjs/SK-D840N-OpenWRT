@@ -1,0 +1,71 @@
+# Upstream: hostap mailing list 2026-November (openwrt/openwrt#27596)
+# Treat rmdir EACCES/EPERM as non-fatal (like ENOTEMPTY) — hostapd/wpa_supplicant
+# run jailed as user network and cannot rmdir their ctrl_interface dir in a
+# root-owned parent (/var/run). Silence the per-reload error log.
+# Signed-off-by: Christopher Griffin <christophergriffin05@gmail.com>
+--- a/hostapd/ctrl_iface.c
++++ b/hostapd/ctrl_iface.c
+@@ -5103,9 +5103,11 @@
+ 
+ 		if (mld->ctrl_interface &&
+ 		    rmdir(mld->ctrl_interface) < 0) {
+-			if (errno == ENOTEMPTY) {
++			if (errno == ENOTEMPTY || errno == EACCES ||
++			    errno == EPERM) {
+ 				wpa_printf(MSG_DEBUG,
+-					   "MLD control interface directory not empty - leaving it behind");
++					   "MLD control interface directory %s not removed (%s) - leaving it behind",
++					   mld->ctrl_interface, strerror(errno));
+ 			} else {
+ 				wpa_printf(MSG_ERROR,
+ 					   "rmdir[ctrl_interface=%s]: %s",
+@@ -5443,10 +5445,11 @@
+ 
+ 		if (hapd->conf->ctrl_interface &&
+ 		    rmdir(hapd->conf->ctrl_interface) < 0) {
+-			if (errno == ENOTEMPTY) {
+-				wpa_printf(MSG_DEBUG, "Control interface "
+-					   "directory not empty - leaving it "
+-					   "behind");
++			if (errno == ENOTEMPTY || errno == EACCES ||
++			    errno == EPERM) {
++				wpa_printf(MSG_DEBUG,
++					   "Control interface directory %s not removed (%s) - leaving it behind",
++					   hapd->conf->ctrl_interface, strerror(errno));
+ 			} else {
+ 				wpa_printf(MSG_ERROR,
+ 					   "rmdir[ctrl_interface=%s]: %s",
+@@ -6199,10 +6202,11 @@
+ 
+ 		if (interfaces->global_iface_path &&
+ 		    rmdir(interfaces->global_iface_path) < 0) {
+-			if (errno == ENOTEMPTY) {
+-				wpa_printf(MSG_DEBUG, "Control interface "
+-					   "directory not empty - leaving it "
+-					   "behind");
++			if (errno == ENOTEMPTY || errno == EACCES ||
++			    errno == EPERM) {
++				wpa_printf(MSG_DEBUG,
++					   "Control interface directory %s not removed (%s) - leaving it behind",
++					   interfaces->global_iface_path, strerror(errno));
+ 			} else {
+ 				wpa_printf(MSG_ERROR,
+ 					   "rmdir[ctrl_interface=%s]: %s",
+--- a/wpa_supplicant/ctrl_iface_unix.c
++++ b/wpa_supplicant/ctrl_iface_unix.c
+@@ -886,10 +886,11 @@
+ 			dir = buf;
+ 
+ 		if (rmdir(dir) < 0) {
+-			if (errno == ENOTEMPTY) {
+-				wpa_printf(MSG_DEBUG, "Control interface "
+-					   "directory not empty - leaving it "
+-					   "behind");
++			if (errno == ENOTEMPTY || errno == EACCES ||
++			    errno == EPERM) {
++				wpa_printf(MSG_DEBUG,
++					   "Control interface directory %s not removed (%s) - leaving it behind",
++					   dir, strerror(errno));
+ 			} else {
+ 				wpa_printf(MSG_ERROR,
+ 					   "rmdir[ctrl_interface=%s]: %s",
