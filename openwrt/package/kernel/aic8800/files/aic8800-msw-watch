@@ -152,14 +152,25 @@ while true; do
 				$LOGGER "loader mode, insmod aic_load_fw"
 				insmod "$LOADER_KO" || $LOGGER "insmod aic_load_fw failed"
 			else
-				# Already loaded but the device is still 8d80: a probe must
-				# have run in kworker context and failed. Reload after two
-				# consecutive hits so a legitimately slow probe is never
-				# interrupted.
+				# Already loaded but the device is still 8d80. Two ways
+				# this happens: (a) a probe ran in kworker context and
+				# failed, or (b) the dongle re-attached -- a bus reset
+				# (sysfs authorized=0/1) or a physical re-plug after the
+				# power section kept it alive -- landing back at 8d80
+				# while the old fdrv is still resident as a zombie. Its
+				# disconnect unregistered the wiphy, but the module stays
+				# loaded holding the loader's refcount (lsmod: "aic_load_fw
+				# ... 1 aic8800_fdrv"), so rmmod of the loader fails with
+				# EBUSY and the reload loop wedges (bench-proven
+				# 2026-12-20). Drop the zombie fdrv first; the 8d83
+				# branch reloads it once the firmware upload completes.
+				# Reload after two consecutive hits so a legitimately
+				# slow probe is never interrupted.
 				loader_stuck=$((loader_stuck + 1))
 				if [ "$loader_stuck" -ge 2 ]; then
 					loader_stuck=0
 					$LOGGER "loader stuck at 8d80, reloading aic_load_fw"
+					mod_loaded aic8800_fdrv && rmmod aic8800_fdrv
 					rmmod aic_load_fw
 					sleep 2
 					insmod "$LOADER_KO" || $LOGGER "insmod aic_load_fw failed"
