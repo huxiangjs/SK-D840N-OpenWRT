@@ -411,12 +411,46 @@ function start()
 }
 
 
+function wdev_hw_gone(wdev)
+{
+	let vifs = 0;
+
+	for (let section, data in wdev.handler_data) {
+		if (data.type != "vif" && data.type != "vlan")
+			continue;
+		if (!data.ifname)
+			continue;
+
+		vifs++;
+		if (access(`/sys/class/net/${data.ifname}`))
+			return false;
+	}
+
+	return vifs > 0;
+}
+
 function retry_setup()
 {
 	if (this.delete)
 		return;
 
-	if (this.state != "down" || !this.autostart)
+	if (!this.autostart)
+		return;
+
+	if (this.state == "up" && wdev_hw_gone(this)) {
+		// netifd still considers the device up, but all of its interfaces
+		// are gone. This happens when a radio disappears and re-registers
+		// at runtime (e.g. a USB Wi-Fi dongle is hot-plugged and comes back
+		// with a new phy index): netifd does not track phy/netdev existence,
+		// so the cached state is stale and would block a plain retry. Force
+		// a fresh setup so the phy gets re-resolved.
+		this.dbg("interfaces gone while up, re-setup");
+		wdev_reset(this);
+		this.setup();
+		return;
+	}
+
+	if (this.state != "down")
 		return;
 
 	this.start();
