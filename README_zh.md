@@ -32,7 +32,7 @@ SK-D840N（中兴 ZX279133）的 OpenWrt 固件，源码化构建：vendored Ope
 ## 仓库结构
 
 - `openwrt/` — vendored OpenWrt 源码树 + zx279133 板级 target
-  （溯源见 [VENDORS.md](VENDORS.md)）
+  （溯源见 [VENDORS_zh.md](VENDORS_zh.md)）
 - `config/` — 种子构建配置（内核 git pin + rootfs 包集）
 - `docs/` — 按产品拆分的文档（硬件、引导链、刷机）
 - `images/` — 产品图片
