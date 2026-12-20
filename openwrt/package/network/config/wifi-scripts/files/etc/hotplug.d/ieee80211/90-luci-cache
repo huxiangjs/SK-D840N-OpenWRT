@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# LuCI builds its menu tree once and caches it in /tmp/luci-indexcache.*.json;
+# menu "depends" conditions - such as the Wireless entry requiring a
+# wifi-device section in /etc/config/wireless - are evaluated only when that
+# cache is first built and are not re-checked afterwards.
+#
+# The wireless config on this board is auto-generated only after the USB WiFi
+# phy registers (~20-30 s after boot, once the dongle has completed its
+# mode-switch / firmware-load chain).  If the web UI is opened before that,
+# the Wireless entry is cached as "not satisfied" and stays hidden even after
+# the config appears, because the cached tree is never re-evaluated.
+#
+# Drop the LuCI cache whenever the ieee80211 detector regenerates the wireless
+# config (ACTION=add) so the next menu build re-evaluates the dependency and
+# the Wireless entry shows up.  Clearing the cache file is sufficient: the
+# running uhttpd rebuilds the tree on the next request (no restart needed).
+
+if [ "${ACTION}" = "add" ]; then
+	rm -f /tmp/luci-indexcache.*
+fi
